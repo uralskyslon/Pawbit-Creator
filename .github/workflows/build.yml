@@ -2,6 +2,7 @@ name: Build Creator
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags: ['v*']
 permissions:
   contents: write
@@ -19,7 +20,16 @@ jobs:
         with:
           name: PawBit-Creator
           path: dist/PawBit-Creator.exe
-      - name: Attach executable to release
+      - name: Publish first Windows release
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.1.0 *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create v0.1.0 --title "Pawbit Creator 0.1.0" --notes "Initial Windows release of Pawbit Creator." }
+          gh release upload v0.1.0 dist/PawBit-Creator.exe --clobber
+      - name: Attach executable to tagged release
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         env:
@@ -28,4 +38,3 @@ jobs:
           gh release view $env:GITHUB_REF_NAME *> $null
           if ($LASTEXITCODE -ne 0) { gh release create $env:GITHUB_REF_NAME --title "PawBit Creator $env:GITHUB_REF_NAME" --generate-notes }
           gh release upload $env:GITHUB_REF_NAME dist/PawBit-Creator.exe --clobber
-
